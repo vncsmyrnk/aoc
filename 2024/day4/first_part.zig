@@ -15,7 +15,7 @@ const SearchContext = struct {
 };
 
 pub fn main() !void {
-    const file = try std.fs.cwd().openFile("input-2.txt", .{});
+    const file = try std.fs.cwd().openFile("input.txt", .{});
     defer file.close();
 
     var allocator = std.heap.page_allocator;
