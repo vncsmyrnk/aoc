@@ -1,0 +1,25 @@
+#!/usr/bin/env -S awk -f
+# vim: ft=awk:
+
+{
+	s = s "" $0
+}
+
+END {
+	s = "r" "" s
+	split(s, c, "")
+	m["r"] = 1
+	m["o"] = 2
+	m["y"] = 3
+	m["g"] = 4
+	m["b"] = 5
+	m["v"] = 6
+	for (i = 1; i < length(s); i++) {
+		d = m[c[i + 1]] - m[c[i]]
+		if (d <= 0) {
+			d += 6
+		}
+		t += d
+	}
+	print t
+}
