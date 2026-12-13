@@ -1,0 +1,30 @@
+#!/usr/bin/env -S awk -v N=3 -f
+# vim:ft=awk:
+
+{
+	a[$1]++
+}
+
+END {
+	for (v in a) {
+		i = 0
+		while (i < N) {
+			if (a[v] > a[tops[i]] && tops[i] != 0) {
+				break
+			}
+			i++
+		}
+		if (i > 0) {
+			i--
+			for (j = 0; j < i; j++) {
+				tops[j] = tops[j + 1]
+			}
+			tops[i] = v
+		}
+	}
+	s = tops[0]
+	for (i = 1; i < N; i++) {
+		s *= tops[i]
+	}
+	print s
+}

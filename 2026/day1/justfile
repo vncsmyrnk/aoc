@@ -1,5 +1,9 @@
 default:
-  just --list
+  @just first-part
+  @just second-part
 
-run:
-  ./solution input.txt
+first-part:
+  ./first-part input.txt
+
+second-part:
+  ./second-part input.txt
