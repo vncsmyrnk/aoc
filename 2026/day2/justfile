@@ -1,2 +1,5 @@
 first-part:
 	./first-part input.txt
+
+second-part:
+	./second-part input.txt
