@@ -1,0 +1,5 @@
+default:
+  @just --list
+
+first-part:
+  ./first-part input.txt

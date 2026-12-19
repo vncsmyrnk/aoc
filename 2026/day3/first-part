@@ -1,0 +1,26 @@
+#!/usr/bin/env -S awk -f
+# vim: ft=awk:
+
+{
+	split($0, g[++a], "")
+}
+
+END {
+	for (i = 2; i <= length(g); i++) {
+		for (j = 2; j <= length(g[i]); j++) {
+			if (g[i][j] != "#") {
+				continue
+			}
+			k = i
+			l = j
+			while (k > 1 && l > 1) {
+				k--
+				l--
+				if (g[i][l] == "#" && g[k][j] == "#" && g[k][l] == "#") {
+					s++
+				}
+			}
+		}
+	}
+	print s ? s : "0"
+}
