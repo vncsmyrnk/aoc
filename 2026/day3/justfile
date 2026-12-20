@@ -3,3 +3,132 @@ default:
 
 first-part:
   ./first-part input.txt
+
+test-first-part:
+  #!/usr/bin/env bash
+  assert() {
+    result=$(./first-part <(cat))
+    if [[ "$result" -ne "$2" ]]; then
+      echo "FAIL $1 failed; expected $2, got $result"
+      return 1
+    fi
+    echo "OK $1"
+  }
+
+  assert "biggest square possible" 1 <<'EOF'
+  #...#
+  .....
+  .....
+  .....
+  #...#
+  EOF
+
+  assert "smaller square" 1 <<'EOF'
+  .#..#
+  .....
+  .....
+  .#..#
+  .....
+  EOF
+
+  assert "smallest square possible" 1 <<'EOF'
+  .....
+  .....
+  .##..
+  .##..
+  .....
+  EOF
+
+  assert "square among other patterns" 1 <<'EOF'
+  #.###
+  .##.#
+  ##.##
+  .#.#.
+  .##.#
+  EOF
+
+  assert "overlapping squares" 2 <<'EOF'
+  #...#..
+  .......
+  ..#...#
+  .......
+  #...#..
+  .......
+  ..#...#
+  EOF
+
+  assert "fully filled 5x5" 30 <<'EOF'
+  #####
+  #####
+  #####
+  #####
+  #####
+  EOF
+
+second-part:
+  ./second-part input.txt
+
+test-second-part:
+  #!/usr/bin/env bash
+  assert() {
+    result=$(./second-part <(cat))
+    if [[ "$result" -ne "$2" ]]; then
+      echo "FAIL $1 failed; expected $2, got $result"
+      return 1
+    fi
+    echo "OK $1"
+  }
+
+  assert "regular rotated square 1" 1 <<'EOF'
+  .#...
+  ....#
+  .....
+  #....
+  ...#.
+  EOF
+
+  assert "star squares" 3 <<'EOF'
+  ...#...
+  ...#...
+  ...#...
+  ###.###
+  ...#...
+  ...#...
+  ...#...
+  EOF
+
+  assert "backwards rotated square" 2 <<'EOF'
+  ...#.
+  #....
+  .#...
+  #.#.#
+  .#...
+  EOF
+
+  assert "six rotated squares" 6 <<'EOF'
+  ..#....
+  ....#..
+  .#....#
+  ...#...
+  #....#.
+  ..#....
+  ....#..
+  EOF
+
+  assert "multiple patterns" 5 <<'EOF'
+  #.###
+  .##.#
+  ##.##
+  .#.#.
+  .##.#
+  EOF
+
+  assert "fully filled 7x7" 196 <<'EOF'
+  #######
+  #######
+  #######
+  #######
+  #######
+  #######
+  #######
+  EOF
