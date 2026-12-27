@@ -1,0 +1,20 @@
+default:
+  @just --list
+
+test-first-part:
+  #!/usr/bin/env bash
+  assert() {
+    result=$(./first-part <(cat))
+    if [[ "$result" -ne "$2" ]]; then
+      echo "FAIL $1 failed; expected $2, got $result"
+      return 1
+    fi
+    echo "OK $1"
+  }
+
+  assert "all known colors" 3 <<<"rgbrgbrgbr"
+  assert "with an illegible color" 2 <<<"?rv"
+  assert "illegibles between 3 colors" 5 <<<"o??v???y"
+  assert "starting with illegibles and two colors next to each other" 4 <<<"??bg?v??"
+  assert "just one legible among many illegibles" 1 <<<"??b?????"
+  assert "illegibles only" 1 <<<"???"

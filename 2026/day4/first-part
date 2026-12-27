@@ -1,0 +1,35 @@
+#!/usr/bin/env -S awk -f
+# vim: ft=awk:
+
+{
+	split($0, c, "")
+	n = length(c)
+	for (i = 1; i <= n; i++) {
+		k = 0
+		ok = 1
+		delete wildcards
+		for (j = 1; j <= n; j++) {
+			k = ((j - 1) % i) + 1
+			p = c[k]
+			if (p == "?" && c[j] != "?" && wildcards[k]) {
+				p = wildcards[k]
+			}
+			if (p == c[j] || p == "?" || c[j] == "?") {
+				if (p == "?" && c[j] != "?") {
+					wildcards[k] = c[j]
+				}
+			} else {
+				ok = 0
+				break
+			}
+		}
+		if (ok) {
+			break
+		}
+	}
+	t += i
+}
+
+END {
+	print t
+}
