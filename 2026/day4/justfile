@@ -18,3 +18,31 @@ test-first-part:
   assert "starting with illegibles and two colors next to each other" 4 <<<"??bg?v??"
   assert "just one legible among many illegibles" 1 <<<"??b?????"
   assert "illegibles only" 1 <<<"???"
+
+test-second-part:
+  #!/usr/bin/env bash
+  assert() {
+    result=$(./second-part <(cat))
+    if [[ "$result" -ne "$2" ]]; then
+      echo "FAIL $1 failed; expected $2, got $result"
+      return 1
+    fi
+    echo "OK $1"
+  }
+
+  assert "treat all lines as a single barcode" 16 <<'EOF'
+  rro??
+  ?g
+  ?g???
+  ??r?????
+  ??g?
+  ??
+  yy?v?o
+  ???v
+  b?g??
+  ?y??v?or
+  ????r?o
+  ??
+  ?????
+  ?r??v?r
+  EOF
