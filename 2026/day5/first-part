@@ -1,0 +1,152 @@
+#!/usr/bin/env -S awk -f
+# vim: ft=awk:
+
+BEGIN {
+	DIGIT = "digit"
+	MULT = "mult"
+	DIV = "div"
+	SUBS = "subs"
+	OCT = "oct"
+	BKSP = "bksp"
+	for (i in ARGV) {
+		if (ARGV[i] == "--debug") {
+			delete ARGV[i]
+			ARGC--
+			SHOULD_LOG_DEBUG = 1
+		}
+	}
+}
+
+{
+	gsub(/[\[\]]/, "", $0)
+	split($0, s, " ")
+	delete ops
+	for (i = 1; i <= length(s); i++) {
+		t = s[i]
+		j++
+		if (t ~ /^[0-9]+$/) {
+			sub(/\*/, "", t)
+			ops[j, 1] = t
+			ops[j] = DIGIT
+		} else if (t ~ /^[*][0-9]+$/) {
+			sub(/\*/, "", t)
+			ops[j, 1] = t
+			ops[j] = MULT
+		} else if (t ~ /^[/][0-9]+$/) {
+			sub(/\//, "", t)
+			ops[j, 1] = t
+			ops[j] = DIV
+		} else if (t ~ /^([0-9]+)->([0-9]+)$/) {
+			split(t, r, "->")
+			ops[j, 1] = r[1]
+			ops[j, 2] = r[2]
+			ops[j] = SUBS
+		} else if (t ~ /^(oct|bksp)$/) {
+			ops[j] = t
+		} else {
+			print("unexpected operation at " NR) > "/dev/stderr"
+		}
+		ops[0] = j
+	}
+	for (i = 1; i <= ops[0]; i++) {
+		if (ops[i] != DIGIT && ops[i] != SUBS) {
+			continue
+		}
+		ri = exec(ops, i, 0)
+		for (j = 1; j <= ops[0]; j++) {
+			rj = exec(ops, j, ri)
+			for (k = 1; k <= ops[0]; k++) {
+				rk = exec(ops, k, rj)
+				if (ri == -1 || rj == -1 || rk == -1) {
+					print("unprocessable operation") > "/dev/stderr"
+					exit 1
+				}
+				debug(op_debug(ops, i, 0, ri) " -> " op_debug(ops, j, ri, rj) " -> " op_debug(ops, k, rj, rk))
+				if (sum[NR, rk]++ == 0) {
+					sum[NR] += rk
+				}
+			}
+		}
+	}
+}
+
+END {
+	for (i = 1; i <= NR; i++) {
+		print sum[i]
+	}
+}
+
+function debug(msg)
+{
+	if (! SHOULD_LOG_DEBUG) {
+		return
+	}
+	print msg
+}
+
+function exec(ops, i, acc)
+{
+	op = ops[i]
+	if (op == DIGIT) {
+		return int(acc ops[i, 1])
+	}
+	if (op == MULT) {
+		return (acc * ops[i, 1])
+	}
+	if (op == DIV) {
+		return int(acc / ops[i, 1])
+	}
+	if (op == SUBS) {
+		split(acc, aux, "")
+		b = ""
+		for (a = 1; a <= length(aux); a++) {
+			d = aux[a]
+			if (d == ops[i, 1]) {
+				d = ops[i, 2]
+			}
+			b = b "" d
+		}
+		return int(b)
+	}
+	if (op == OCT) {
+		b = ""
+		a = acc
+		while (int(a) > 0) {
+			b = int(a % 8) b
+			a /= 8
+		}
+		return int(b)
+	}
+	if (op == BKSP) {
+		split(acc, aux, "")
+		b = ""
+		for (a = 1; a < length(aux); a++) {
+			b = b aux[a]
+		}
+		return int(b)
+	}
+	return -1
+}
+
+function op_debug(ops, i, o, r)
+{
+	if (ops[i] == DIGIT) {
+		return ("digit(" o ": " ops[i, 1] ")=" r)
+	}
+	if (ops[i] == SUBS) {
+		return ("subs(" o ": " ops[i, 1] "->" ops[i, 2] ")=" r)
+	}
+	if (ops[i] == MULT) {
+		return ("mult(" o "*" ops[i, 1] ")=" r)
+	}
+	if (ops[i] == DIV) {
+		return ("div(" o "/" ops[i, 1] ")=" r)
+	}
+	if (ops[i] == OCT) {
+		return ("octal(" o ")=" r)
+	}
+	if (ops[i] == BKSP) {
+		return ("bksp(" o ")=" r)
+	}
+	return "unrecognizeable operation"
+}

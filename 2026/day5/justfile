@@ -1,0 +1,15 @@
+default:
+  @just --list
+
+test-first-part:
+  #!/usr/bin/env bash
+  assert() {
+    result=$(./first-part <(cat))
+    if [[ "$result" -ne "$2" ]]; then
+      echo "FAIL $1 failed; expected $2, got $result"
+      return 1
+    fi
+    echo "OK $1"
+  }
+
+  assert "one digit and all possible operations once" 4268 <<<"[9] [*9] [/2] [1->9] [oct] [bksp]"
