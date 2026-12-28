@@ -1,0 +1,166 @@
+#!/usr/bin/env -S gawk -f
+
+# Explores the possible combinations of user inputs on the microwave
+
+BEGIN {
+	DIGIT = "digit"
+	MULT = "mult"
+	DIV = "div"
+	SUBS = "subs"
+	OCT = "oct"
+	BKSP = "bksp"
+	DIGIT_LIMIT = 4
+	STDIN_TTY = (system("test -t 0") == 0)
+	if (STDIN_TTY) {
+		print "this is a microwave interface simulator for AoC 2026/5, type help for more info and quit (q) to leave."
+	}
+	display = 0
+}
+
+{
+	op = $1
+	display_previous = display
+	if (op == "digit" || op == "dg") {
+		if (! $2) {
+			print("usage: digit N") > "/dev/stderr"
+			fflush("/dev/stderr")
+			next
+		}
+		display = int(display $2)
+	} else if (op == "div" || op == "d") {
+		if (! $2) {
+			print("usage: div N") > "/dev/stderr"
+			fflush("/dev/stderr")
+			next
+		}
+		display = int(display / $2)
+	} else if (op == "mult" || op == "m") {
+		if (! $2) {
+			print("usage: mult N") > "/dev/stderr"
+			fflush("/dev/stderr")
+			next
+		}
+		display = display * $2
+	} else if (op == "subs" || op == "s") {
+		if (! $3) {
+			print("usage: subs N M") > "/dev/stderr"
+			fflush("/dev/stderr")
+			next
+		}
+		display_new = ""
+		split(display, display_chars, "")
+		for (i = 1; i <= length(display_chars); i++) {
+			d = display_chars[i]
+			if (d == $2) {
+				d = $3
+			}
+			display_new = display_new d
+		}
+		display = display_new
+	} else if (op == "oct" || op == "o") {
+		display = sprintf("%o", display)
+	} else if (op == "bksp" || op == "b") {
+		display_new = ""
+		split(display, display_chars, "")
+		for (i = 1; i < length(display_chars); i++) {
+			display_new = display_new display_chars[i]
+		}
+		display = display_new
+	} else if (op == "display" || op == "dp") {
+		print display
+		fflush("/dev/stdout")
+		next
+	} else if (op == "override" || op == "ov") {
+		if (! $2) {
+			print("usage: override N") > "/dev/stderr"
+			next
+		}
+		display = $2
+		print display
+		fflush("/dev/stdout")
+		next
+	} else if (op == "history" || op == "h") {
+		for (i in s) {
+			print (s[i] " " i)
+		}
+		fflush("/dev/stdout")
+		next
+	} else if (op == "restart" || op == "r") {
+		display = ""
+	} else if (op == "exit" || op == "quit" || op == "q") {
+		exit
+	} else if (op == "help" || op == "") {
+		help($2)
+		fflush("/dev/stdout")
+		next
+	} else {
+		print("unknown command") > "/dev/stderr"
+		fflush("/dev/stderr")
+		next
+	}
+	split(display, display_chars, "")
+	if (length(display_chars) > 4) {
+		display = display_previous
+	} else if (length(display_chars) == 0) {
+		display = 0
+	} else {
+		s[display]++
+	}
+	display_count = s[display]
+	print display (display_count > 1 ? " (" display_count ")" : "")
+	fflush()
+}
+
+function help(command)
+{
+	switch (command) {
+	case "digit":
+	case "dg":
+		print "appends a digit on the display."
+		break
+	case "div":
+	case "d":
+		print "executes a division with the current display as the dividend, with a provided quotient."
+		break
+	case "mult":
+	case "m":
+		print "multiplies the current display value with a provided number."
+		break
+	case "subs":
+	case "s":
+		print "substitues the occurences of a given number for another."
+		break
+	case "oct":
+	case "o":
+		print "converts the display value into its octal representation."
+		break
+	case "bksp":
+	case "b":
+		print "deletes the rightmost digit of the display."
+		break
+	case "override":
+	case "ov":
+		print "overrides the current value with another number."
+		break
+	case "display":
+	case "dp":
+		print "prints the current display value."
+		break
+	case "history":
+	case "h":
+		print "lists the last display values and their frequency."
+		break
+	case "restart":
+	case "r":
+		print "restarts the display."
+		break
+	case "quit":
+	case "exit":
+	case "q":
+		print "leaves the microwave."
+		break
+	default:
+		print "commands available are digit (dg), div (d), mult (m), subs (s), oct (o), bksp (b), display (dp), override (ov), history (h) and restart (r). See \"help <command>\" for more."
+		break
+	}
+}

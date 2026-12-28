@@ -1,0 +1,212 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+MICROWAVE_PATH="./microwave"
+DEPTH_LIMIT=100000
+DEBUG=false
+INITIAL_DISPLAY=0
+
+usage() {
+  echo "usage: $0 <input> [options]"
+  echo
+  echo "input format: [9] [*9] [/2] [1->9] [oct] [bksp]"
+  echo
+  echo "options:"
+  echo "  --microwave-path"
+  echo "  --depth-limit"
+  echo "  --debug"
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+  --microwave-path)
+    MICROWAVE_PATH="$2"
+    shift 2
+    ;;
+  --depth-limit)
+    DEPTH_LIMIT="$2"
+    shift 2
+    ;;
+  --depth-limit=*)
+    DEPTH_LIMIT="${1#*=}"
+    shift
+    ;;
+  --initial-display)
+    INITIAL_DISPLAY="$2"
+    shift 2
+    ;;
+  --initial-display=*)
+    INITIAL_DISPLAY="${1#*=}"
+    shift
+    ;;
+  --debug)
+    DEBUG=true
+    shift
+    ;;
+  --debug=*)
+    DEBUG="${1#*=}"
+    shift
+    ;;
+  --help | -h)
+    usage
+    exit 0
+    ;;
+  --)
+    shift
+    break
+    ;;
+  *)
+    break
+    ;;
+  esac
+done
+
+input_ops="${1:-}"
+if [[ -z "$input_ops" ]]; then
+  usage >&2
+  exit 1
+fi
+
+ops=()
+read -r -a _input_ops <<<"$input_ops"
+for op in "${_input_ops[@]}"; do
+  case "$op" in
+  \[\*[0-9]\])
+    ops+=("m ${op//[\*\[\]]/}")
+    ;;
+  \[/[0-9]\])
+    ops+=("d ${op//[\/\[\]]/}")
+    ;;
+  \[[0-9]-\>[0-9]\])
+    v="${op//[>\[\]]/}"
+    v="${v/-/ }"
+    ops+=("s $v")
+    ;;
+  \[oct\] | \[bksp\])
+    ops+=("${op//[\[\]]/}")
+    ;;
+  \[[0-9]\])
+    ops+=("dg ${op//[\[\]]/}")
+    ;;
+  esac
+done
+
+debug() {
+  if [[ "$DEBUG" != "true" ]]; then
+    return
+  fi
+  echo "$*"
+} >&2
+
+coproc MICROWAVE_COPROC { "$MICROWAVE_PATH"; }
+microwave() {
+  local op
+  op="$1"
+  local acc
+  acc="${2:-}"
+
+  if [[ "$acc" -eq 0 ]] || [[ -z "$acc" ]]; then
+    echo "r" >&"${MICROWAVE_COPROC[1]}"
+    read -r <&"${MICROWAVE_COPROC[0]}"
+  else
+    echo "ov $acc" >&"${MICROWAVE_COPROC[1]}"
+    read -r <&"${MICROWAVE_COPROC[0]}"
+  fi
+
+  echo "$op" >&"${MICROWAVE_COPROC[1]}"
+  case "$op" in
+  exit | quit | q)
+    return
+    ;;
+  *)
+    read -r result <&"${MICROWAVE_COPROC[0]}"
+    echo "${result% ([0-9]*)}"
+    ;;
+  esac
+}
+
+declare -A result_freq
+result_freq=()
+declare -A result_acc_op
+result_acc_op=()
+declare -A result_op
+result_op=()
+sum=0
+
+run() {
+  local op
+  op="$1"
+  local acc
+  acc="${2:-0}"
+  local level
+  level="${3:-0}"
+  local op_path
+  op_path="${4:-}"
+  local previous_results
+  previous_results="${5:-}"
+
+  if [[ -z "$op_path" ]]; then
+    op_path="$op"
+  else
+    op_path="$op_path|$op"
+  fi
+
+  if [[ "$acc" -eq 0 ]] && [[ "$level" -gt 0 ]]; then
+    return
+  fi
+
+  local r
+  local cached=true
+  r="${result_op["$acc:$op"]:-}"
+  if [[ -z "$r" ]]; then
+    r=$(microwave "$op" "$acc")
+    result_op["$acc:$op"]="$r"
+    cached=false
+  fi
+
+  local branch_already_explored=false
+  for opt in "${opt[@]}"; do
+    branch_already_explored=true
+    if [[ "|${result_acc_op[$acc]:-}|" != *"|$op|"* ]]; then
+      branch_already_explored=false
+      break
+    fi
+  done
+
+  if [[ "|${result_acc_op[$acc]:-}|" != *"|$op|"* ]]; then
+    if [[ -z "${result_acc_op[$acc]:-}" ]]; then
+      result_acc_op[$acc]="$op"
+    else
+      result_acc_op[$acc]="${result_acc_op[$acc]}|$op"
+    fi
+  fi
+
+  local local_new=false
+  if [[ "|$previous_results|" != *"|$r|"* ]]; then
+    local_new=true
+    previous_results="$previous_results|$r"
+  fi
+
+  local new=false
+  if [[ $((result_freq[$r]++)) -eq 0 ]]; then
+    sum=$((r + sum))
+    new=true
+  fi
+
+  debug "acc=$acc;new=$new;local-new=$local_new;explored-branch=$branch_already_explored;total=${#result_freq[@]};sum=$sum;level=$level;op='$op';cached=$cached;r=$r"
+
+  if [[ $((++level)) -gt "$DEPTH_LIMIT" ]] || [[ "$acc" -eq "$r" ]] || [[ "$local_new" = "false" ]] || [[ "$branch_already_explored" = "true" ]]; then
+    return
+  fi
+
+  for opt in "${ops[@]}"; do
+    run "$opt" "$r" "$level" "$op_path" "$previous_results"
+  done
+}
+
+run "${ops[0]}" "$INITIAL_DISPLAY"
+
+microwave "q"
+wait
+
+echo "$sum"

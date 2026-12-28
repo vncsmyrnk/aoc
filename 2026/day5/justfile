@@ -13,3 +13,16 @@ test-first-part:
   }
 
   assert "one digit and all possible operations once" 4268 <<<"[9] [*9] [/2] [1->9] [oct] [bksp]"
+
+test-second-part:
+  #!/usr/bin/env bash
+  assert() {
+    result=$(./second-part "$3")
+    if [[ "$result" -ne "$2" ]]; then
+      echo "FAIL $1 failed; expected $2, got $result"
+      return 1
+    fi
+    echo "OK $1"
+  }
+
+  assert "calculate all possible output values and sum them correctly" 35332647 "[9] [*9] [/2] [1->9] [oct] [bksp]"

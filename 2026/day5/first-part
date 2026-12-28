@@ -8,11 +8,18 @@ BEGIN {
 	SUBS = "subs"
 	OCT = "oct"
 	BKSP = "bksp"
+	DIGIT_LIMIT = 0
 	for (i in ARGV) {
 		if (ARGV[i] == "--debug") {
 			delete ARGV[i]
 			ARGC--
 			SHOULD_LOG_DEBUG = 1
+		}
+		if (ARGV[i] ~ /--limit=[0-9]+/) {
+			split(ARGV[i], parts, "=")
+			DIGIT_LIMIT = parts[2]
+			delete ARGV[i]
+			ARGC--
 		}
 	}
 }
@@ -88,15 +95,12 @@ function exec(ops, i, acc)
 {
 	op = ops[i]
 	if (op == DIGIT) {
-		return int(acc ops[i, 1])
-	}
-	if (op == MULT) {
-		return (acc * ops[i, 1])
-	}
-	if (op == DIV) {
-		return int(acc / ops[i, 1])
-	}
-	if (op == SUBS) {
+		v = int(acc ops[i, 1])
+	} else if (op == MULT) {
+		v = (acc * ops[i, 1])
+	} else if (op == DIV) {
+		v = int(acc / ops[i, 1])
+	} else if (op == SUBS) {
 		split(acc, aux, "")
 		b = ""
 		for (a = 1; a <= length(aux); a++) {
@@ -106,26 +110,34 @@ function exec(ops, i, acc)
 			}
 			b = b "" d
 		}
-		return int(b)
-	}
-	if (op == OCT) {
+		v = int(b)
+	} else if (op == OCT) {
 		b = ""
 		a = acc
 		while (int(a) > 0) {
 			b = int(a % 8) b
 			a /= 8
 		}
-		return int(b)
-	}
-	if (op == BKSP) {
+		v = int(b)
+	} else if (op == BKSP) {
 		split(acc, aux, "")
 		b = ""
 		for (a = 1; a < length(aux); a++) {
 			b = b aux[a]
 		}
-		return int(b)
+		v = int(b)
+	} else {
+		return -1
 	}
-	return -1
+	if (! DIGIT_LIMIT) {
+		return v
+	}
+	split(v, vs, "")
+	if (length(vs) > DIGIT_LIMIT) {
+		debug("limit reached; v=" v ";limit=" DIGIT_LIMIT ";display=" acc)
+		return acc
+	}
+	return v
 }
 
 function op_debug(ops, i, o, r)
