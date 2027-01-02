@@ -1,0 +1,21 @@
+#!/usr/bin/env -S gawk -F'-' -f
+
+{
+	split($2, cs, ",")
+	n = int($1)
+	for (i in cs) {
+		c = int(cs[i])
+		s[n, ++f[n]] = c
+		s[c, ++f[c]] = n
+	}
+}
+
+END {
+	for (n in f) {
+		print "> " n " (" f[n] ")"
+		for (j = 1; j <= f[n]; j++) {
+			c = s[n, j]
+			print j ": " c
+		}
+	}
+}
